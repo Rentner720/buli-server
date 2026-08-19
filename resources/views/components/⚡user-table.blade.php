@@ -10,9 +10,12 @@ new class extends Component
 
     public function mount(): void
     {
-        $this->season = Fixture::query()
-            ->orderByDesc('season')
-            ->value('season') ?? 2026;
+        $this->season = (int) (
+            Fixture::query()
+                ->orderByDesc('season')
+                ->value('season')
+            ?? 2026
+        );
     }
 
     public function getSeasonsProperty()
@@ -68,7 +71,8 @@ new class extends Component
             </div>
 
             <p class="text-base font-medium text-gray-600">
-                Tipp-Rangliste
+                Bundesliga
+                {{ $season }}/{{ substr($season + 1, -2) }}
             </p>
 
         </div>
@@ -77,7 +81,10 @@ new class extends Component
         {{-- Season selector --}}
         <div class="mb-6 flex justify-center">
 
-            <div class="flex h-11 items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 shadow-sm">
+            <div
+                class="flex h-11 items-center gap-3 rounded-xl border border-gray-200
+                    bg-white px-4 shadow-sm"
+            >
 
                 <label
                     for="season"
@@ -126,11 +133,7 @@ new class extends Component
 
                     <div>
 
-                        <h2 class="text-lg font-extrabold text-gray-900">
-                            {{ $season }}/{{ substr($season + 1, -2) }}
-                        </h2>
-
-                        <p class="text-xs font-medium text-gray-500">
+                        <p class="font-medium text-black">
                             Gesamtwertung
                         </p>
 
@@ -151,19 +154,28 @@ new class extends Component
                         <tr class="border-b border-gray-300 bg-gray-50">
 
                             <th class="w-20 px-5 py-4 text-left">
-                                <span class="text-xs font-extrabold uppercase tracking-wider text-gray-500">
+                                <span
+                                    class="text-xs font-extrabold uppercase
+                                        tracking-wider text-gray-500"
+                                >
                                     #
                                 </span>
                             </th>
 
                             <th class="px-5 py-4 text-left">
-                                <span class="text-xs font-extrabold uppercase tracking-wider text-gray-500">
+                                <span
+                                    class="text-xs font-extrabold uppercase
+                                        tracking-wider text-gray-500"
+                                >
                                     Nutzer
                                 </span>
                             </th>
 
-                            <th class="w-32 px-5 py-4 text-right">
-                                <span class="text-xs font-extrabold uppercase tracking-wider text-bundesliga">
+                            <th class="w-32 px-5 py-4 pr-8 text-right">
+                                <span
+                                    class="text-xs font-extrabold uppercase
+                                        tracking-wider text-bundesliga"
+                                >
                                     Punkte
                                 </span>
                             </th>
@@ -198,7 +210,8 @@ new class extends Component
                             @endphp
 
                             <tr
-                                class="border-b border-gray-200 last:border-b-0 {{ $positionClass }}
+                                class="border-b border-gray-200 last:border-b-0
+                                    {{ $positionClass }}
                                     transition hover:bg-bundesliga/5"
                             >
 
@@ -207,7 +220,8 @@ new class extends Component
 
                                     <span
                                         class="inline-flex h-8 min-w-8 items-center justify-center
-                                            rounded-lg text-sm font-extrabold {{ $positionNumberClass }}"
+                                            rounded-lg text-sm font-extrabold
+                                            {{ $positionNumberClass }}"
                                     >
                                         {{ $position }}
                                     </span>
@@ -250,9 +264,10 @@ new class extends Component
                                 >
 
                                     <div
-                                        class="mx-auto mb-3 flex h-12 w-12 items-center justify-center
-                                            rounded-full bg-bundesliga/10
-                                            text-xl font-bold text-bundesliga"
+                                        class="mx-auto mb-3 flex h-12 w-12 items-center
+                                            justify-center rounded-full
+                                            bg-bundesliga/10 text-xl font-bold
+                                            text-bundesliga"
                                     >
                                         ?
                                     </div>

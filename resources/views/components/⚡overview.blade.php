@@ -101,7 +101,7 @@ new class extends Component
 
 
         {{-- Matchday navigation --}}
-        <div class="mb-8 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <div class="mb-8 rounded-xl border border-gray-200 bg-gray-50 p-4 shadow-sm">
 
             <div class="flex items-center justify-between gap-3">
 
@@ -168,7 +168,7 @@ new class extends Component
                                 class="sticky left-0 z-20 min-w-40 border-r border-gray-300
                                     bg-gray-100 px-5 py-4 text-left"
                             >
-                                <span class="text-xs font-extrabold uppercase tracking-wider text-gray-600">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-black">
                                     Nutzer
                                 </span>
                             </th>
