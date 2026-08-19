@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class FootballDataService
 {
@@ -18,11 +19,20 @@ class FootballDataService
 
     private function request(string $endpoint, array $query = []): array
     {
-        return Http::withHeaders([
+        $response = Http::withHeaders([
             'X-Auth-Token' => $this->token,
         ])
             ->acceptJson()
-            ->get($this->baseUrl . $endpoint, $query)
+            ->get($this->baseUrl . $endpoint, $query);
+
+        Log::info('Football Data API request', [
+            'endpoint' => $endpoint,
+            'query' => $query,
+            'status' => $response->status(),
+            'rate_limit' => $response->header('X-Requests-Available-Minute'),
+        ]);
+
+        return $response
             ->throw()
             ->json();
     }

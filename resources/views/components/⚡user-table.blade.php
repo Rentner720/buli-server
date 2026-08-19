@@ -103,6 +103,7 @@ new class extends Component
                         focus:border-bundesliga
                         focus:ring-2 focus:ring-bundesliga/30"
                 >
+
                     @foreach ($this->seasons as $availableSeason)
 
                         <option value="{{ $availableSeason }}">
@@ -110,6 +111,7 @@ new class extends Component
                         </option>
 
                     @endforeach
+
                 </select>
 
             </div>
@@ -154,30 +156,36 @@ new class extends Component
                         <tr class="border-b border-gray-300 bg-gray-50">
 
                             <th class="w-20 px-5 py-4 text-left">
+
                                 <span
                                     class="text-xs font-extrabold uppercase
                                         tracking-wider text-gray-500"
                                 >
                                     #
                                 </span>
+
                             </th>
 
                             <th class="px-5 py-4 text-left">
+
                                 <span
                                     class="text-xs font-extrabold uppercase
                                         tracking-wider text-gray-500"
                                 >
                                     Nutzer
                                 </span>
+
                             </th>
 
                             <th class="w-32 px-5 py-4 pr-8 text-right">
+
                                 <span
                                     class="text-xs font-extrabold uppercase
                                         tracking-wider text-bundesliga"
                                 >
                                     Punkte
                                 </span>
+
                             </th>
 
                         </tr>
@@ -232,9 +240,24 @@ new class extends Component
                                 {{-- User --}}
                                 <td class="px-5 py-4">
 
-                                    <span class="font-bold text-gray-900">
-                                        {{ $user->name }}
-                                    </span>
+                                    <div class="flex items-center gap-2">
+
+                                        <span class="font-bold text-gray-900">
+                                            {{ $user->name }}
+                                        </span>
+
+                                        @if ($user->winner)
+
+                                            <img
+                                                src="{{ asset('images/Trophy.png') }}"
+                                                alt="Sieger"
+                                                title="Sieger"
+                                                class="pl-2 h-5 w-auto"
+                                            >
+
+                                        @endif
+
+                                    </div>
 
                                 </td>
 
