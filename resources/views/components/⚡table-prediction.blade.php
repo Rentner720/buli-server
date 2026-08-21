@@ -256,6 +256,9 @@ new class extends Component
                 'position' => $index + 1,
             ]);
         }
+
+        // Tell Alpine that the save was successful.
+        $this->dispatch('prediction-saved');
     }
 };
 ?>
@@ -278,7 +281,7 @@ new class extends Component
                 <div class="h-9 w-1 rounded-full bg-bundesliga"></div>
 
                 <h1 class="text-3xl font-bold tracking-tight text-gray-900">
-                    Deine Ligatabelle
+                    Sondertipp
                 </h1>
 
             </div>
@@ -480,7 +483,7 @@ new class extends Component
                                 <div class="min-w-0">
 
                                     <h2 class="text-lg font-extrabold text-gray-900">
-                                        Bundesliga
+                                        Deine Prognose
                                         {{ $this->season ?? 2026 }}/{{ substr(($this->season ?? 2026) + 1, -2) }}
                                     </h2>
 
@@ -1199,21 +1202,49 @@ new class extends Component
                             @if ($this->isOpen)
 
                                 <div
-                                    class="border-t border-gray-300 bg-gray-50
-                                        px-4 py-5 sm:px-5"
+                                    x-data="{ saved: false, timeout: null }"
+                                    x-on:prediction-saved.window="
+                                        saved = true;
+
+                                        clearTimeout(timeout);
+
+                                        timeout = setTimeout(() => {
+                                            saved = false;
+                                        }, 3000);
+                                    "
+                                    class="border-t border-gray-300 bg-gray-50 px-4 py-5 sm:px-5"
                                 >
 
                                     <button
                                         type="button"
                                         wire:click="savePrediction"
+                                        wire:loading.attr="disabled"
                                         class="w-full rounded-xl bg-bundesliga px-5 py-3
                                             text-sm font-extrabold text-white shadow-sm
                                             transition hover:opacity-90
                                             focus:outline-none focus:ring-4
-                                            focus:ring-bundesliga/20"
+                                            focus:ring-bundesliga/20
+                                            disabled:cursor-not-allowed disabled:opacity-60"
                                     >
-                                        Ligatabelle speichern
+                                        <span wire:loading.remove wire:target="savePrediction">
+                                            Tipp speichern
+                                        </span>
+
+                                        <span wire:loading wire:target="savePrediction">
+                                            Speichert...
+                                        </span>
                                     </button>
+
+
+                                    {{-- Success message --}}
+                                    <div
+                                        x-show="saved"
+                                        x-transition.opacity.duration.200ms
+                                        x-cloak
+                                        class="mt-2 text-center text-xs font-bold text-green-600"
+                                    >
+                                        ✓ Tipp gespeichert!
+                                    </div>
 
                                 </div>
 

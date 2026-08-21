@@ -249,8 +249,23 @@ new class extends Component
 
                                     <div class="flex items-center gap-1 sm:gap-2">
 
-                                        <span class="whitespace-nowrap font-bold text-gray-900">
+                                        {{-- Crest --}}
+                                        @if ($team['team']?->crest)
+                                            <img
+                                                src="{{ $team['team']->crest }}"
+                                                alt="{{ $team['team']->name }}"
+                                                class="hidden h-5 w-5 shrink-0 object-contain sm:block"
+                                            >
+                                        @endif
+
+                                        {{-- Short name on mobile --}}
+                                        <span class="whitespace-nowrap font-bold text-gray-900 sm:hidden">
                                             {{ $team['team']->short_name }}
+                                        </span>
+
+                                        {{-- Full name on desktop --}}
+                                        <span class="hidden whitespace-nowrap font-bold text-gray-900 sm:inline">
+                                            {{ $team['team']->name }}
                                         </span>
 
                                         @if ($team['team']->league_winner)

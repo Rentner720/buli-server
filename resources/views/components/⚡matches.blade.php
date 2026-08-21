@@ -143,6 +143,51 @@ new class extends Component
         );
     }
 
+    public function saveAllPredictions(): void
+    {
+        $fixtures = $this->fixtures;
+
+        foreach ($fixtures as $fixture) {
+            if ($fixture->kickoff_at->isPast()) {
+                continue;
+            }
+
+            $prediction = $this->predictions[$fixture->id] ?? null;
+
+            if (!$prediction) {
+                continue;
+            }
+
+            $homeScore = $prediction['home'] ?? '';
+            $awayScore = $prediction['away'] ?? '';
+
+            if (
+                !preg_match('/^\d+$/', (string) $homeScore) ||
+                !preg_match('/^\d+$/', (string) $awayScore)
+            ) {
+                continue;
+            }
+
+            UserSeason::firstOrCreate([
+                'user_id' => auth()->id(),
+                'season' => $fixture->season,
+            ]);
+
+            Prediction::updateOrCreate(
+                [
+                    'user_id' => auth()->id(),
+                    'fixture_id' => $fixture->id,
+                ],
+                [
+                    'home_score' => (int) $homeScore,
+                    'away_score' => (int) $awayScore,
+                ],
+            );
+        }
+
+        $this->dispatch('predictions-saved');
+    }
+
     public function nextMatchday(): void
     {
         if ($this->matchday < $this->maxMatchday) {
@@ -471,19 +516,36 @@ new class extends Component
                                     <div class="px-5 py-6 sm:px-8 max-sm:px-3 max-sm:py-3">
 
                                         {{-- Teams + score --}}
-                                        <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-4 sm:gap-8 max-sm:gap-1">
+                                        <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 sm:gap-8 max-sm:gap-1">
 
                                             {{-- Home team --}}
-                                            <div class="min-w-0 text-right">
+                                            <div class="min-w-0">
 
-                                                <div class="text-base font-bold text-gray-900 sm:text-lg max-sm:text-[13px]">
+                                                <div
+                                                    class="flex min-w-0 items-center justify-end gap-1.5
+                                                        text-base font-bold text-gray-900 sm:gap-2 sm:text-lg
+                                                        max-sm:text-[13px]"
+                                                >
 
-                                                    <span class="mr-1 text-sm font-semibold text-bundesliga/70 max-sm:text-xs">
+                                                    {{-- Position --}}
+                                                    <span class="shrink-0 text-sm font-semibold text-bundesliga/70 max-sm:text-xs">
                                                         #{{ $homePosition }}
                                                     </span>
 
-                                                    {{ $fixture->homeTeam?->short_name
-                                                        ?? $fixture->homeTeam?->name }}
+                                                    {{-- Crest --}}
+                                                    @if ($fixture->homeTeam?->crest)
+                                                        <img
+                                                            src="{{ $fixture->homeTeam->crest }}"
+                                                            alt="{{ $fixture->homeTeam->name }}"
+                                                            class="h-4 w-4 shrink-0 object-contain sm:h-6 sm:w-6"
+                                                        >
+                                                    @endif
+
+                                                    {{-- Team name --}}
+                                                    <span class="min-w-0 truncate">
+                                                        {{ $fixture->homeTeam?->short_name
+                                                            ?? $fixture->homeTeam?->name }}
+                                                    </span>
 
                                                 </div>
 
@@ -560,46 +622,63 @@ new class extends Component
 
 
                                             {{-- Away team --}}
-                                            <div class="min-w-0">
+                                        <div class="min-w-0">
 
-                                                <div class="text-base font-bold text-gray-900 sm:text-lg max-sm:text-[13px]">
+                                            <div
+                                                class="flex min-w-0 items-center justify-start gap-1.5
+                                                    text-base font-bold text-gray-900 sm:gap-2 sm:text-lg
+                                                    max-sm:text-[13px]"
+                                            >
 
-                                                    <span class="mr-1 text-sm font-semibold text-bundesliga/70 max-sm:text-xs">
-                                                        #{{ $awayPosition }}
-                                                    </span>
+                                                {{-- Position --}}
+                                                <span class="shrink-0 text-sm font-semibold text-bundesliga/70 max-sm:text-xs">
+                                                    #{{ $awayPosition }}
+                                                </span>
 
+                                                {{-- Crest --}}
+                                                @if ($fixture->awayTeam?->crest)
+                                                    <img
+                                                        src="{{ $fixture->awayTeam->crest }}"
+                                                        alt="{{ $fixture->awayTeam->name }}"
+                                                        class="h-4 w-4 shrink-0 object-contain sm:h-6 sm:w-6"
+                                                    >
+                                                @endif
+
+                                                {{-- Team name --}}
+                                                <span class="min-w-0 truncate">
                                                     {{ $fixture->awayTeam?->short_name
                                                         ?? $fixture->awayTeam?->name }}
-
-                                                </div>
-
-                                                <div class="mt-2 flex gap-1 max-sm:mt-1">
-
-                                                    @foreach (range(0, 4) as $index)
-
-                                                        @php
-                                                            $result = $awayForm->get($index);
-                                                        @endphp
-
-                                                        <span
-                                                            class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full
-                                                                text-[10px] font-bold
-                                                                max-sm:h-4 max-sm:w-4 max-sm:text-[8px]
-                                                                {{ match ($result) {
-                                                                    'W' => 'bg-green-500 text-white',
-                                                                    'L' => 'bg-bundesliga text-white',
-                                                                    'D' => 'bg-gray-400 text-white',
-                                                                    default => 'bg-gray-200 text-gray-600',
-                                                                } }}"
-                                                        >
-                                                            {{ $result ?? 'X' }}
-                                                        </span>
-
-                                                    @endforeach
-
-                                                </div>
+                                                </span>
 
                                             </div>
+
+                                            <div class="mt-2 flex gap-1 max-sm:mt-1">
+
+                                                @foreach (range(0, 4) as $index)
+
+                                                    @php
+                                                        $result = $awayForm->get($index);
+                                                    @endphp
+
+                                                    <span
+                                                        class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full
+                                                            text-[10px] font-bold
+                                                            max-sm:h-4 max-sm:w-4 max-sm:text-[8px]
+                                                            {{ match ($result) {
+                                                                'W' => 'bg-green-500 text-white',
+                                                                'L' => 'bg-bundesliga text-white',
+                                                                'D' => 'bg-gray-400 text-white',
+                                                                default => 'bg-gray-200 text-gray-600',
+                                                            } }}"
+                                                    >
+                                                        {{ $result ?? 'X' }}
+                                                    </span>
+
+                                                @endforeach
+
+                                            </div>
+
+                                        </div>
 
                                         </div>
 
@@ -769,6 +848,53 @@ new class extends Component
 
                             @endforeach
 
+                            {{-- Save --}}
+                            @if ($this->fixtures->contains(fn ($fixture) => !$fixture->kickoff_at->isPast()))
+
+                                <div
+                                    class="pt-2 sm:pt-4"
+                                    x-data="{ saved: false }"
+                                    x-on:predictions-saved.window="
+                                        saved = true;
+                                        setTimeout(() => saved = false, 3000);
+                                    "
+                                >
+
+                                    <button
+                                        type="button"
+                                        wire:click="saveAllPredictions"
+                                        wire:loading.attr="disabled"
+                                        wire:target="saveAllPredictions"
+                                        class="w-full rounded-xl bg-bundesliga px-5 py-3
+                                            text-sm font-extrabold text-white shadow-sm
+                                            transition hover:opacity-90
+                                            focus:outline-none focus:ring-4
+                                            focus:ring-bundesliga/20
+                                            disabled:cursor-not-allowed disabled:opacity-60"
+                                    >
+                                        <span wire:loading.remove wire:target="saveAllPredictions">
+                                            Tipp speichern
+                                        </span>
+
+                                        <span wire:loading wire:target="saveAllPredictions">
+                                            Speichern...
+                                        </span>
+                                    </button>
+
+
+                                    {{-- Confirmation --}}
+                                    <div
+                                        x-show="saved"
+                                        x-transition.opacity.duration.200ms
+                                        class="mt-2 text-center text-sm font-semibold text-green-600"
+                                        style="display: none;"
+                                    >
+                                        ✓ Tipps erfolgreich gespeichert
+                                    </div>
+
+                                </div>
+
+                            @endif
 
                             {{-- Back to top --}}
                             <div class="flex justify-center pt-4 pb-4">
@@ -864,16 +990,31 @@ new class extends Component
 
                                             <tr class="border-b border-gray-100 last:border-b-0">
 
-                                                <td class="px-2 py-2.5 font-extrabold {{ $positionClass }}">
+                                                {{-- Position --}}
+                                                <td class="w-10 px-2 py-2.5 font-extrabold {{ $positionClass }}">
                                                     {{ $standing['position'] }}
                                                 </td>
 
+                                                {{-- Team: crest + name --}}
                                                 <td class="px-2 py-2.5 font-semibold {{ $positionClass }}">
-                                                    {{ $standing['team']->short_name
-                                                        ?? $standing['team']->name }}
+                                                    <div class="flex items-center gap-1">
+                                                        @if ($standing['team']?->crest)
+                                                            <img
+                                                                src="{{ $standing['team']->crest }}"
+                                                                alt="{{ $standing['team']->name }}"
+                                                                class="hidden h-5 w-5 shrink-0 object-contain sm:block"
+                                                            >
+                                                        @endif
+
+                                                        <span class="pl-1">
+                                                            {{ $standing['team']->short_name
+                                                                ?? $standing['team']->name }}
+                                                        </span>
+                                                    </div>
                                                 </td>
 
-                                                <td class="px-2 py-2.5 text-right font-extrabold text-gray-900">
+                                                {{-- Points --}}
+                                                <td class="w-16 px-2 py-2.5 text-right font-extrabold text-gray-900">
                                                     {{ $standing['points'] }}
                                                 </td>
 
