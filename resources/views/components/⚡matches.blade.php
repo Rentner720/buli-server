@@ -3,10 +3,10 @@
 use App\Models\Fixture;
 use App\Models\Prediction;
 use App\Models\UserSeason;
-use App\Services\FixtureImporter;
 use App\Services\LeagueTableService;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Component;
+use App\Services\FixtureImporter;
 
 new class extends Component
 {
@@ -20,14 +20,16 @@ new class extends Component
 
         $this->loadPredictions();
 
-        // Mark this browser as an active viewer immediately.
-        $this->markActive();
+        // Mark the viewer active immediately when the page loads.
+        $this->heartbeat();
     }
 
     /**
-     * Keep the active-viewer heartbeat alive.
+     * Mark this browser as an active viewer.
      *
-     * The FixtureImporter checks this key before making any API request.
+     * The first heartbeat is sent from mount().
+     * Further heartbeats are scheduled in the browser at the
+     * bottom of this file instead of using wire:poll.
      */
     public function markActive(): void
     {
@@ -50,17 +52,10 @@ new class extends Component
         ]);
     }
 
-    /**
-     * Ask the importer whether an API refresh is currently necessary.
-     *
-     * FixtureImporter handles:
-     * - active viewer detection
-     * - match timing checks
-     * - live-match checks
-     * - global 60-second throttling
-     */
-    public function refreshFixturesFromApi(): void
+    public function heartbeat(): void
     {
+        $this->markActive();
+
         app(FixtureImporter::class)->importIfDue();
     }
 
@@ -85,6 +80,9 @@ new class extends Component
 
     public function loadPredictions(): void
     {
+        // Always clear the previous matchday's predictions first.
+        $this->predictions = [];
+
         $this->predictions = Prediction::query()
             ->where('user_id', auth()->id())
             ->whereHas('fixture', function ($query) {
@@ -149,6 +147,8 @@ new class extends Component
     {
         if ($this->matchday < $this->maxMatchday) {
             $this->matchday++;
+
+            $this->loadPredictions();
         }
     }
 
@@ -156,6 +156,8 @@ new class extends Component
     {
         if ($this->matchday > 1) {
             $this->matchday--;
+
+            $this->loadPredictions();
         }
     }
 
@@ -228,17 +230,19 @@ new class extends Component
 };
 ?>
 
-{{-- Keep the viewer heartbeat alive. --}}
-<div
-    wire:poll.90s="markActive"
-    class="hidden"
-></div>
 
-{{-- Check whether the API needs refreshing once per minute. --}}
-<div
-    wire:poll.60s="refreshFixturesFromApi"
-    class="hidden"
-></div>
+{{-- Browser-side heartbeat scheduler --}}
+@script
+<script>
+    const heartbeatInterval = setInterval(() => {
+        $wire.heartbeat();
+    }, 60000);
+
+    $wire.$el.addEventListener('livewire:navigate', () => {
+        clearInterval(heartbeatInterval);
+    }, { once: true });
+</script>
+@endscript
 
 <div class="min-h-screen bg-gray-50 px-4 py-8 text-gray-900 sm:px-6 lg:px-8">
 
@@ -250,7 +254,7 @@ new class extends Component
             <div class="mb-3 flex items-center justify-center gap-3">
 
                 <img
-                    src="{{ asset('images/Bundesliga-logo.svg') }}"
+                    src="{{ asset('images/Bundesliga-logo.png') }}"
                     alt="Bundesliga"
                     class="h-10 w-auto"
                 >
@@ -317,6 +321,7 @@ new class extends Component
                                         </option>
 
                                     @endforeach
+
                                 </select>
 
 
@@ -336,6 +341,71 @@ new class extends Component
 
                             </div>
 
+                            {{-- Form/history legend --}}
+                            <div class="mt-4 flex justify-center border-t border-gray-200 pt-3">
+
+                                <div class="flex flex-wrap justify-center gap-x-4 gap-y-2 text-[12px] font-medium text-gray-600">
+
+                                    <div class="flex items-center gap-1.5">
+                                        Letzte 5 Spiele
+                                    </div>
+
+                                    {{-- Win --}}
+                                    <div class="flex items-center gap-1.5">
+                                        <span
+                                            class="flex h-5 w-5 shrink-0 items-center justify-center
+                                                rounded-full bg-green-500
+                                                text-[9px] font-bold text-white"
+                                        >
+                                            S
+                                        </span>
+
+                                        <span>Sieg</span>
+                                    </div>
+
+                                    {{-- Draw --}}
+                                    <div class="flex items-center gap-1.5">
+                                        <span
+                                            class="flex h-5 w-5 shrink-0 items-center justify-center
+                                                rounded-full bg-gray-400
+                                                text-[9px] font-bold text-white"
+                                        >
+                                            U
+                                        </span>
+
+                                        <span>Unentschieden</span>
+                                    </div>
+
+                                    {{-- Loss --}}
+                                    <div class="flex items-center gap-1.5">
+                                        <span
+                                            class="flex h-5 w-5 shrink-0 items-center justify-center
+                                                rounded-full bg-bundesliga
+                                                text-[9px] font-bold text-white"
+                                        >
+                                            N
+                                        </span>
+
+                                        <span>Niederlage</span>
+                                    </div>
+
+                                    {{-- No result --}}
+                                    <div class="flex items-center gap-1.5">
+                                        <span
+                                            class="flex h-5 w-5 shrink-0 items-center justify-center
+                                                rounded-full bg-gray-200
+                                                text-[9px] font-bold text-gray-600"
+                                        >
+                                            X
+                                        </span>
+
+                                        <span>Kein Ergebnis</span>
+                                    </div>
+
+                                </div>
+
+                            </div>
+                            
                         </div>
 
 
@@ -381,6 +451,7 @@ new class extends Component
 
                                 {{-- Match card --}}
                                 <div
+                                    wire:key="fixture-{{ $fixture->id }}"
                                     class="overflow-hidden rounded-2xl border border-gray-300 bg-white shadow-sm
                                         transition hover:border-bundesliga/40 hover:shadow-md"
                                 >
@@ -720,7 +791,6 @@ new class extends Component
 
 
                     {{-- RIGHT: League table --}}
-                    {{-- Hidden on mobile so it does not interfere with the match cards. --}}
                     <aside class="hidden lg:sticky lg:top-24 lg:block">
 
                         <div
@@ -734,7 +804,7 @@ new class extends Component
                                 <div class="flex items-center gap-3">
 
                                     <img
-                                        src="{{ asset('images/Bundesliga-logo.svg') }}"
+                                        src="{{ asset('images/Bundesliga-logo.png') }}"
                                         alt="Bundesliga"
                                         class="h-7 w-auto"
                                     >
@@ -814,6 +884,85 @@ new class extends Component
                                     </tbody>
 
                                 </table>
+
+
+                                {{-- Placement legend --}}
+                                <div class="mt-3 border-t border-gray-200 pt-3">
+
+                                    <div class="mb-2 text-[10px] font-extrabold uppercase tracking-widest text-gray-500">
+                                        Platzierungen
+                                    </div>
+
+                                    <div class="space-y-1.5 text-[11px] font-medium text-gray-600">
+
+                                        {{-- Champions League --}}
+                                        <div class="flex items-center gap-2">
+                                            <span class="h-3 w-1 shrink-0 rounded-full bg-blue-600"></span>
+
+                                            <span>
+                                                Champions League
+                                                <span class="font-bold text-gray-800">
+                                                    1–4
+                                                </span>
+                                            </span>
+                                        </div>
+
+
+                                        {{-- Europa League --}}
+                                        <div class="flex items-center gap-2">
+                                            <span class="h-3 w-1 shrink-0 rounded-full bg-green-600"></span>
+
+                                            <span>
+                                                Europa League
+                                                <span class="font-bold text-gray-800">
+                                                    5
+                                                </span>
+                                            </span>
+                                        </div>
+
+
+                                        {{-- Conference League --}}
+                                        <div class="flex items-center gap-2">
+                                            <span class="h-3 w-1 shrink-0 rounded-full bg-orange-500"></span>
+
+                                            <span>
+                                                Conference League
+                                                <span class="font-bold text-gray-800">
+                                                    6
+                                                </span>
+                                            </span>
+                                        </div>
+
+
+                                        {{-- Relegation playoff --}}
+                                        <div class="flex items-center gap-2">
+                                            <span class="h-3 w-1 shrink-0 rounded-full bg-red-400"></span>
+
+                                            <span>
+                                                Relegations-Playoff
+                                                <span class="font-bold text-gray-800">
+                                                    16
+                                                </span>
+                                            </span>
+                                        </div>
+
+
+                                        {{-- Direct relegation --}}
+                                        <div class="flex items-center gap-2">
+                                            <span class="h-3 w-1 shrink-0 rounded-full bg-red-800"></span>
+
+                                            <span>
+                                                Direkter Abstieg
+                                                <span class="font-bold text-gray-800">
+                                                    17–18
+                                                </span>
+                                            </span>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
 
                             </div>
 

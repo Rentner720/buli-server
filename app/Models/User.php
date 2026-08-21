@@ -34,6 +34,11 @@ class User extends Authenticatable
         ];
     }
 
+    public function settlements(): HasMany
+    {
+        return $this->hasMany(UserSettlement::class);
+    }
+
     public function predictions(): HasMany
     {
         return $this->hasMany(Prediction::class);

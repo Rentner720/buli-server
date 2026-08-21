@@ -57,7 +57,7 @@ new class extends Component
             <div class="mb-3 flex items-center justify-center gap-3">
 
                 <img
-                    src="{{ asset('images/Bundesliga-logo.svg') }}"
+                    src="{{ asset('images/Bundesliga-logo.png') }}"
                     alt="Bundesliga"
                     class="h-10 w-auto"
                 >
@@ -128,7 +128,7 @@ new class extends Component
                 <div class="flex items-center gap-3">
 
                     <img
-                        src="{{ asset('images/Bundesliga-logo.svg') }}"
+                        src="{{ asset('images/Bundesliga-logo.png') }}"
                         alt="Bundesliga"
                         class="h-7 w-auto"
                     >

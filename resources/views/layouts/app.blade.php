@@ -18,10 +18,10 @@
 
             <nav class="border-b border-gray-200 bg-white shadow-sm">
 
-                <div class="mx-auto max-w-7xl px-4 sm:px-8">
+                <div class="w-full px-4 sm:px-6">
 
-                    {{-- Main navigation row --}}
-                    <div class="flex h-16 items-center justify-between sm:h-auto sm:py-4">
+                    {{-- Desktop navigation --}}
+                    <div class="hidden xl:grid xl:grid-cols-[auto_1fr_auto] xl:items-center xl:py-4">
 
                         {{-- Logo / Website name --}}
                         <a
@@ -30,12 +30,12 @@
                         >
 
                             <img
-                                src="{{ asset('images/Bundesliga-logo.svg') }}"
+                                src="{{ asset('images/Bundesliga-logo.png') }}"
                                 alt="Bundesliga"
-                                class="h-10 w-auto sm:h-12"
+                                class="h-10 w-auto xl:h-12"
                             >
 
-                            <div class="hidden sm:block">
+                            <div class="hidden xl:block">
 
                                 <div class="text-base font-bold leading-tight text-gray-900">
                                     Bundesliga Tipps
@@ -48,8 +48,8 @@
                         </a>
 
 
-                        {{-- Desktop navigation --}}
-                        <div class="hidden items-center gap-2 sm:flex">
+                        {{-- Desktop navigation links --}}
+                        <div class="flex items-center justify-center gap-2">
 
                             <a
                                 href="{{ route('matches') }}"
@@ -94,18 +94,28 @@
                             <a
                                 href="{{ route('table-prediction') }}"
                                 class="rounded-lg px-5 py-3 text-base font-medium transition
-                                    {{ request()->routeIs('league-table')
+                                    {{ request()->routeIs('table-prediction')
                                         ? 'bg-bundesliga/10 text-bundesliga'
                                         : 'text-gray-700 hover:bg-bundesliga/10 hover:text-bundesliga' }}"
                             >
                                 Sondertipp
                             </a>
 
+                            <a
+                                href="{{ route('payout-table') }}"
+                                class="rounded-lg px-5 py-3 text-base font-medium transition
+                                    {{ request()->routeIs('payout-table')
+                                        ? 'bg-bundesliga/10 text-bundesliga'
+                                        : 'text-gray-700 hover:bg-bundesliga/10 hover:text-bundesliga' }}"
+                            >
+                                Zahlungstabelle
+                            </a>
+
                         </div>
 
 
-                        {{-- Desktop user / logout --}}
-                        <div class="hidden shrink-0 items-center gap-4 sm:flex">
+                        {{-- Desktop user / logout / privacy --}}
+                        <div class="flex items-center justify-end gap-4">
 
                             <span class="flex items-center gap-2 text-base font-medium text-gray-700">
 
@@ -141,11 +151,48 @@
                                 </button>
                             </form>
 
+                            <a
+                                href="{{ route('privacy') }}"
+                                class="text-sm text-gray-500 hover:text-gray-700"
+                            >
+                                Datenschutz / Legal
+                            </a>
+
                         </div>
+
+                    </div>
+
+
+                    {{-- Mobile top bar --}}
+                    <div class="flex items-center justify-between py-3 xl:hidden">
+
+                        {{-- Mobile logo / website name --}}
+                        <a
+                            href="{{ route('matches') }}"
+                            class="flex min-w-0 shrink items-center gap-3"
+                        >
+
+                            <img
+                                src="{{ asset('images/Bundesliga-logo.png') }}"
+                                alt="Bundesliga"
+                                class="h-10 w-auto"
+                            >
+
+                            <div class="min-w-0">
+
+                                <div class="truncate text-base font-bold leading-tight text-gray-900">
+                                    Bundesliga Tipps
+                                </div>
+
+                                <div class="mt-1 h-0.5 w-full rounded-full bg-bundesliga"></div>
+
+                            </div>
+
+                        </a>
 
 
                         {{-- Mobile user / hamburger --}}
-                        <div class="flex items-center gap-3 sm:hidden">
+                        <div class="flex shrink-0 items-center gap-3">
 
                             <span class="flex max-w-32 items-center gap-1.5 truncate text-sm font-medium text-gray-700">
 
@@ -203,7 +250,7 @@
                     {{-- Mobile navigation --}}
                     <div
                         id="mobile-menu"
-                        class="hidden border-t border-gray-200 pb-4 pt-3 sm:hidden"
+                        class="hidden border-t border-gray-200 pb-4 pt-3 xl:hidden"
                     >
 
                         <div class="space-y-1">
@@ -246,6 +293,24 @@
                                         : 'text-gray-700 hover:bg-bundesliga/10 hover:text-bundesliga' }}"
                             >
                                 Ligatabelle
+                            </a>
+
+                            <a
+                                href="{{ route('table-prediction') }}"
+                                class="block rounded-lg px-4 py-3 text-sm font-medium transition
+                                    {{ request()->routeIs('table-prediction')
+                                        ? 'bg-bundesliga/10 text-bundesliga'
+                                        : 'text-gray-700 hover:bg-bundesliga/10 hover:text-bundesliga' }}"
+                            >
+                                Sondertipp
+                            </a>
+
+                            <a
+                                href="{{ route('privacy') }}"
+                                class="block rounded-lg px-4 py-3 text-sm font-medium text-gray-500
+                                    transition hover:bg-gray-100 hover:text-gray-700"
+                            >
+                                Datenschutz / Legal
                             </a>
 
                         </div>

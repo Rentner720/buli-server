@@ -31,4 +31,9 @@ class Team extends Model
     {
         return $this->hasMany(Fixture::class, 'away_team_id');
     }
+
+    public function tablePredictionPositions(): HasMany
+    {
+        return $this->hasMany(TablePredictionPosition::class);
+    }
 }

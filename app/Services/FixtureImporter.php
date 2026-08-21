@@ -18,6 +18,7 @@ class FixtureImporter
     public function __construct(
         private FootballDataService $footballData,
         private PredictionScoringService $scoring,
+        private MatchdayPayoutService $payouts,
     ) {
     }
 
@@ -41,6 +42,7 @@ class FixtureImporter
          * is looking at the live scores.
          */
         if (!Cache::has(self::ACTIVE_VIEWERS_CACHE_KEY)) {
+            logger()->info('no active viewers');
             return 0;
         }
 
@@ -49,6 +51,7 @@ class FixtureImporter
          * currently need an update.
          */
         if (!$this->shouldRefresh()) {
+            logger()->info('shouldnt refresh');
             return 0;
         }
 
@@ -63,6 +66,7 @@ class FixtureImporter
             true,
             now()->addSeconds(self::REFRESH_INTERVAL_SECONDS)
         )) {
+            logger()->info('already refreshed this minute');
             return 0;
         }
 
@@ -87,15 +91,14 @@ class FixtureImporter
         $now = now();
 
         /*
-         * Normal match window:
-         *
-         * kickoff -> 105 minutes after kickoff
-         */
-        $recentMatch = Fixture::query()
-            ->whereBetween('kickoff_at', [
-                $now->copy()->subMinutes(105),
-                $now,
-            ])
+        * A match is overdue if its kickoff has passed but our database
+        * still says it hasn't started.
+        *
+        * This catches matches that were played entirely while nobody
+        * was viewing the site.
+        */
+        $overdueMatch = Fixture::query()
+            ->where('kickoff_at', '<=', $now)
             ->whereIn('status', [
                 'SCHEDULED',
                 'TIMED',
@@ -104,20 +107,13 @@ class FixtureImporter
             ])
             ->exists();
 
-        if ($recentMatch) {
+        if ($overdueMatch) {
             return true;
         }
 
         /*
-         * A match can run longer than 105 minutes because of:
-         *
-         * - delays
-         * - extended half-time
-         * - stoppage time
-         * - other interruptions
-         *
-         * If our database still says it is live, keep polling.
-         */
+        * A match can run longer than expected.
+        */
         return Fixture::query()
             ->whereIn('status', [
                 'IN_PLAY',
@@ -131,6 +127,15 @@ class FixtureImporter
         $data = $this->footballData->matches();
 
         $imported = 0;
+
+        /*
+        * Keep track of matchdays affected by this API update.
+        *
+        * We only need to check these matchdays afterwards.
+        */
+        $updatedMatchdays = [];
+
+        logger()->info('updated api');
 
         foreach ($data['matches'] as $match) {
             $kickoff = Carbon::parse($match['utcDate'])->utc();
@@ -187,11 +192,19 @@ class FixtureImporter
             );
 
             /*
-             * Recalculate prediction points whenever a score is available.
-             *
-             * This also handles live score changes because the importer
-             * updates the fixture first and then recalculates the points.
-             */
+            * Remember this matchday.
+            *
+            * We will check whether it is complete only after ALL
+            * fixtures from the API response have been processed.
+            */
+            $updatedMatchdays[] = (int) $fixture->matchday;
+
+            /*
+            * Recalculate prediction points whenever a score is available.
+            *
+            * This also handles live score changes because the importer
+            * updates the fixture first and then recalculates the points.
+            */
             if (
                 $fixture->home_score !== null &&
                 $fixture->away_score !== null
@@ -209,6 +222,14 @@ class FixtureImporter
             }
 
             $imported++;
+        }
+
+        /*
+        * Only check each matchday once, even if the API returned
+        * multiple fixtures belonging to the same matchday.
+        */
+        foreach (array_unique($updatedMatchdays) as $matchday) {
+            $this->payouts->calculateIfComplete($matchday);
         }
 
         return $imported;

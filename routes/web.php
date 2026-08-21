@@ -14,4 +14,8 @@ Route::middleware('auth')->group(function () {
     Route::livewire('/league-table', 'league-table')->name('league-table');
 
     Route::livewire('/table-prediction', 'table-prediction')->name('table-prediction');
+
+    Route::livewire('/payout-table', 'payout-table')->name('payout-table');
+
+    Route::view('/privacy', 'legal.privacy')->name('privacy');
 });
