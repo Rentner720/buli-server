@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\AdminUserApprovalController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/matches');
 
-Route::middleware('auth')->group(function () {
+// General
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('/matches', 'matches')->name('matches');
 
     Route::livewire('/overview', 'overview')->name('overview');
@@ -18,4 +20,17 @@ Route::middleware('auth')->group(function () {
     Route::livewire('/payout-table', 'payout-table')->name('payout-table');
 
     Route::view('/privacy', 'legal.privacy')->name('privacy');
+});
+
+// Admin user approval
+Route::middleware(['auth', 'signed'])->group(function () {
+    Route::get(
+        '/admin/users/{user}/approve',
+        [AdminUserApprovalController::class, 'show']
+    )->name('admin.approve-user');
+
+    Route::post(
+        '/admin/users/{user}/approve',
+        [AdminUserApprovalController::class, 'approve']
+    )->name('admin.approve-user.store');
 });

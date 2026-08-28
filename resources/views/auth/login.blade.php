@@ -5,7 +5,7 @@
         <div class="mb-2 flex items-center gap-3 sm:gap-4">
 
             <img
-                src="{{ asset('images/Bundesliga-logo.svg') }}"
+                src="{{ asset('images/Bundesliga-logo.png') }}"
                 alt="Bundesliga"
                 class="h-12 w-auto sm:h-18"
             >
@@ -137,9 +137,16 @@
             </a>
         </p>
 
-
+        
         <p class="mt-6 text-sm text-gray-700">
-            Wenn du dein Passwort vergessen hast, schreibe dem Betreiber der Website!
+            Passwort vergessen?
+
+            <a
+                href="{{ route('password.request') }}"
+                class="font-medium text-bundesliga hover:underline"
+            >
+                Passwort zurücksetzen
+            </a>
         </p>
 
     </div>

@@ -213,9 +213,11 @@ new class extends Component
                                 };
 
                                 $rowClass = match (true) {
-                                    $position === 1 => 'bg-yellow-50',
-                                    $position === 2 => 'bg-gray-50',
-                                    $position === 3 => 'bg-orange-50',
+                                    $position <= 4 => 'bg-blue-100',
+                                    $position === 5 => 'bg-green-100',
+                                    $position === 6 => 'bg-orange-100',
+                                    $position === 16 => 'bg-red-100',
+                                    $position >= 17 => 'bg-red-200',
                                     default => $position % 2 === 0
                                         ? 'bg-white'
                                         : 'bg-gray-50',

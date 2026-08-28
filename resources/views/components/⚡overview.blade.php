@@ -260,7 +260,7 @@ new class extends Component
                                         <div class="sm:hidden">
 
                                             <div class="text-[10px] font-extrabold leading-tight text-gray-900">
-                                                {{ $fixture->homeTeam?->tla ?? $fixture->home_team_short }}
+                                                {{ $fixture->homeTeam?->tla ?? $fixture->homeTeam->short_name }}
                                             </div>
 
                                             <div class="my-0.5 text-[8px] font-medium text-bundesliga">
@@ -268,7 +268,7 @@ new class extends Component
                                             </div>
 
                                             <div class="text-[10px] font-extrabold leading-tight text-gray-900">
-                                                {{ $fixture->awayTeam?->tla ?? $fixture->away_team_short }}
+                                                {{ $fixture->awayTeam?->tla ?? $fixture->awayTeam->short_name }}
                                             </div>
 
                                         </div>
@@ -278,7 +278,7 @@ new class extends Component
                                         <div class="hidden sm:block">
 
                                             <div class="font-bold text-gray-900">
-                                                {{ $fixture->home_team_short }}
+                                                {{ $fixture->homeTeam->short_name }}
                                             </div>
 
                                             <div class="my-0.5 text-xs font-medium text-bundesliga">
@@ -286,7 +286,7 @@ new class extends Component
                                             </div>
 
                                             <div class="font-bold text-gray-900">
-                                                {{ $fixture->away_team_short }}
+                                                {{ $fixture->awayTeam->short_name }}
                                             </div>
 
                                         </div>

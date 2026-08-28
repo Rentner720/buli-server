@@ -49,12 +49,21 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::loginView(fn () => view('auth.login'));
         Fortify::registerView(fn () => view('auth.register'));
-        
+        Fortify::verifyEmailView(fn () => view('auth.verify-email'));
         Fortify::createUsersUsing(CreateNewUser::class);
         Fortify::updateUserProfileInformationUsing(UpdateUserProfileInformation::class);
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectIfTwoFactorAuthenticatable::class);
+
+        // Password resetting
+        Fortify::requestPasswordResetLinkView(
+            fn () => view('auth.forgot-password')
+        );
+
+        Fortify::resetPasswordView(
+            fn ($request) => view('auth.reset-password', ['request' => $request])
+        );
 
         // Login
         Fortify::authenticateUsing(function (Request $request) {

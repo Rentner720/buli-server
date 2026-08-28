@@ -7,7 +7,7 @@
             <div class="mb-2 flex items-center gap-3 sm:gap-4">
 
                 <img
-                    src="{{ asset('images/Bundesliga-logo.svg') }}"
+                    src="{{ asset('images/Bundesliga-logo.png') }}"
                     alt="Bundesliga"
                     class="h-12 w-auto sm:h-18"
                 >
