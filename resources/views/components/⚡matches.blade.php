@@ -595,7 +595,12 @@ new class extends Component
                                                                         default => 'bg-gray-200 text-gray-600',
                                                                     } }}"
                                                             >
-                                                                {{ $result ?? 'X' }}
+                                                                {{ match ($result) {
+                                                                    'W' => 'S',
+                                                                    'D' => 'U',
+                                                                    'L' => 'N',
+                                                                    default => 'X',
+                                                                } }}
                                                             </span>
 
                                                         @endforeach
@@ -705,7 +710,12 @@ new class extends Component
                                                                         default => 'bg-gray-200 text-gray-600',
                                                                     } }}"
                                                             >
-                                                                {{ $result ?? 'X' }}
+                                                                {{ match ($result) {
+                                                                    'W' => 'S',
+                                                                    'D' => 'U',
+                                                                    'L' => 'N',
+                                                                    default => 'X',
+                                                                } }}
                                                             </span>
 
                                                         @endforeach

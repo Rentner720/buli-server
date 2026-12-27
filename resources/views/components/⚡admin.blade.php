@@ -20,7 +20,7 @@ new class extends Component
 
     use WithFileUploads;
 
-    public string $tab = 'requests';
+    public string $tab = 'settings';
 
     public int $season = 2026;
 
