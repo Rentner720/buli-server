@@ -32,6 +32,11 @@ class Fixture extends Model
         ];
     }
     
+    public static function currentSeason(): int
+    {
+        return (int) (static::max('season') ?? now()->subMonths(6)->year);
+    }
+
     public function homeTeam(): BelongsTo
     {
         return $this->belongsTo(Team::class, 'home_team_id');

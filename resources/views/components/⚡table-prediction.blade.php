@@ -3,16 +3,25 @@
 use App\Models\Fixture;
 use App\Models\TablePrediction;
 use App\Services\SpecialPredictionPayoutService;
+use App\Livewire\Concerns\ActsForUser;
 use Livewire\Component;
 
 new class extends Component
 {
+    use ActsForUser;
+
     public array $teamOrder = [];
 
     public ?int $selectedPredictionUserId = null;
 
     public function mount(): void
     {
+        $this->sanitizeActingFor();
+
+        if (!$this->isOpen) {
+            $this->actingFor = null;
+        }
+
         $this->loadPrediction();
 
         if (!$this->isOpen) {
@@ -20,9 +29,15 @@ new class extends Component
         }
     }
 
+    protected function actingForChanged(): void
+    {
+        $this->loadPrediction();
+    }
+
     public function getDeadlineProperty()
     {
         return Fixture::query()
+            ->where('season', Fixture::currentSeason())
             ->where('matchday', 5)
             ->orderBy('kickoff_at')
             ->value('kickoff_at');
@@ -40,6 +55,7 @@ new class extends Component
     public function getSeasonProperty(): ?int
     {
         return Fixture::query()
+            ->where('season', Fixture::currentSeason())
             ->where('matchday', 5)
             ->orderBy('kickoff_at')
             ->value('season');
@@ -71,7 +87,7 @@ new class extends Component
 
     public function loadPrediction(): void
     {
-        $userId = auth()->id();
+        $userId = $this->targetId();
         $season = $this->season;
 
         if (!$userId || $season === null) {
@@ -216,7 +232,7 @@ new class extends Component
             return;
         }
 
-        $userId = auth()->id();
+        $userId = $this->targetId();
         $season = $this->season;
 
         if (!$userId || $season === null) {
@@ -248,6 +264,8 @@ new class extends Component
             'season' => $season,
         ]);
 
+        $old = $prediction->positions()->orderBy('position')->pluck('team_id')->all();
+
         $prediction->positions()->delete();
 
         foreach ($teamOrder as $index => $teamId) {
@@ -256,6 +274,8 @@ new class extends Component
                 'position' => $index + 1,
             ]);
         }
+
+        $this->logProxyTable($season, $old, $teamOrder);
 
         // Tell Alpine that the save was successful.
         $this->dispatch('prediction-saved');
@@ -331,6 +351,10 @@ new class extends Component
 
         @endif
 
+
+        @if ($this->isOpen)
+            @include('partials.acting-for')
+        @endif
 
         {{-- Main content --}}
         <div class="relative">
@@ -483,7 +507,7 @@ new class extends Component
                                 <div class="min-w-0">
 
                                     <h2 class="text-lg font-extrabold text-gray-900">
-                                        Deine Prognose
+                                        {{ $this->actingForName ? 'Prognose für '.$this->actingForName : 'Deine Prognose' }}
                                         {{ $this->season ?? 2026 }}/{{ substr(($this->season ?? 2026) + 1, -2) }}
                                     </h2>
 
@@ -562,7 +586,7 @@ new class extends Component
 
                         @else
 
-                            <div
+                            <div wire:key="sortable-{{ $this->targetId() }}"
                                 x-data="{
                                     sortable: null,
 

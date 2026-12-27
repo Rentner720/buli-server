@@ -6,7 +6,6 @@ use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\Facades\URL;
 
 class NewUserAwaitingApproval extends Notification
 {
@@ -30,14 +29,6 @@ class NewUserAwaitingApproval extends Notification
      */
     public function toMail(object $notifiable): MailMessage
     {
-        $approvalUrl = URL::temporarySignedRoute(
-            'admin.users.approve',
-            now()->addDays(7),
-            [
-                'user' => $this->user->id,
-            ]
-        );
-
         return (new MailMessage)
             ->subject('Neuer Benutzer wartet auf Freischaltung')
             ->greeting('Hallo ' . $notifiable->name . '!')
@@ -47,7 +38,7 @@ class NewUserAwaitingApproval extends Notification
             ->line('Der Benutzer wartet noch auf deine Freischaltung.')
             ->action(
                 'Benutzer prüfen',
-                $approvalUrl
+                route('admin')
             )
             ->line('Du musst als Administrator eingeloggt sein, um den Benutzer freizuschalten.');
     }

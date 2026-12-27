@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Fixture;
+use App\Models\Setting;
 use App\Models\User;
 use Livewire\Component;
 
@@ -25,6 +26,11 @@ new class extends Component
             ->distinct()
             ->orderByDesc('season')
             ->pluck('season');
+    }
+
+    public function getHiddenProperty(): bool
+    {
+        return Setting::userTableHidden($this->season);
     }
 
     public function getUsersProperty()
@@ -119,6 +125,15 @@ new class extends Component
         </div>
 
 
+        @if ($this->hidden && auth()->user()->can('admin'))
+            <p class="mb-4 text-center text-sm font-semibold text-gray-600">Für Nutzer ausgeblendet, nur Admins sehen diese Tabelle.</p>
+        @endif
+
+        @if ($this->hidden && !auth()->user()->can('admin'))
+            <p class="rounded-2xl border border-gray-300 bg-white px-6 py-12 text-center font-semibold text-gray-800 shadow-sm">
+                Die Nutzertabelle ist bis zur Siegerehrung ausgeblendet.
+            </p>
+        @else
         {{-- User table --}}
         <div class="overflow-hidden rounded-2xl border border-gray-300 bg-white shadow-sm">
 
@@ -313,6 +328,8 @@ new class extends Component
 
         </div>
 
+
+        @endif
 
         {{-- Back to top --}}
         <div class="flex justify-center pt-6 pb-4">

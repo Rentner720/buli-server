@@ -27,10 +27,11 @@ class MatchdayPayoutService
      *
      * @return array<int, int>|null
      */
-    public function calculateIfComplete(int $matchday): ?array
+    public function calculateIfComplete(int $matchday, int $season, bool $overwrite = false): ?array
     {
         $fixtures = Fixture::query()
             ->where('matchday', $matchday)
+            ->where('season', $season)
             ->get();
 
         if ($fixtures->isEmpty()) {
@@ -45,14 +46,9 @@ class MatchdayPayoutService
         }
 
         /*
-         * Determine the season from this matchday.
-         */
-        $season = (int) $fixtures->first()->season;
-
-        /*
          * Calculate the normal matchday ranking.
          */
-        $ranking = $this->ranking->calculate($matchday);
+        $ranking = $this->ranking->calculate($matchday, $season);
 
         /*
          * Calculate the normal matchday payouts.
@@ -71,6 +67,18 @@ class MatchdayPayoutService
             })
             ->get();
 
+        /*
+         * When recalculating, users who already have a settlement must be
+         * updated too, even if they no longer have any prediction.
+         */
+        if ($overwrite) {
+            $participants = $participants
+                ->merge(User::query()
+                    ->whereHas('settlements', fn ($query) => $query->where('season', $season))
+                    ->get())
+                ->unique('id');
+        }
+
         $rankingByUser = collect($ranking)
             ->keyBy('user_id');
 
@@ -80,6 +88,7 @@ class MatchdayPayoutService
             $matchday,
             $rankingByUser,
             $payouts,
+            $overwrite,
         ) {
             foreach ($participants as $user) {
                 $userId = (int) $user->id;
@@ -106,9 +115,9 @@ class MatchdayPayoutService
                 $matchdays = $settlement->matchdays ?? [];
 
                 /*
-                 * Never process an already stored matchday again.
+                 * Stored matchdays are only replaced after an admin change.
                  */
-                if (array_key_exists((string) $matchday, $matchdays)) {
+                if (!$overwrite && array_key_exists((string) $matchday, $matchdays)) {
                     continue;
                 }
 

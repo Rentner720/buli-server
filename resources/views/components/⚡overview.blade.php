@@ -12,8 +12,10 @@ new class extends Component
 
     public function mount(): void
     {
-        $this->matchday = Fixture::query()
-            ->min('matchday') ?? 1;
+        // $this->matchday = Fixture::query()
+        //     ->min('matchday') ?? 1;
+
+        $this->matchday = $this->determineMatchday();
 
         $this->heartbeat();
     }
@@ -49,6 +51,7 @@ new class extends Component
     public function getFixturesProperty()
     {
         return Fixture::query()
+            ->where('season', Fixture::currentSeason())
             ->where('matchday', $this->matchday)
             ->with(['homeTeam', 'awayTeam'])
             ->orderBy('kickoff_at')
@@ -88,7 +91,8 @@ new class extends Component
 
     public function nextMatchday(): void
     {
-        $maxMatchday = Fixture::query()->max('matchday') ?? 1;
+        $maxMatchday = Fixture::query()
+            ->where('season', Fixture::currentSeason())->max('matchday') ?? 1;
 
         if ($this->matchday < $maxMatchday) {
             $this->matchday++;
@@ -97,17 +101,44 @@ new class extends Component
 
     public function getMaxMatchdayProperty(): int
     {
-        return Fixture::query()->max('matchday') ?? 1;
+        return Fixture::query()
+            ->where('season', Fixture::currentSeason())->max('matchday') ?? 1;
     }
 
     public function getAvailableMatchdaysProperty()
     {
         return Fixture::query()
+            ->where('season', Fixture::currentSeason())
             ->whereNotNull('matchday')
             ->orderBy('matchday')
             ->pluck('matchday')
             ->unique()
             ->values();
+    }
+
+    private function determineMatchday(): int
+    {
+        $now = now();
+
+        $next = Fixture::query()
+            ->where('season', Fixture::currentSeason())
+            ->where('kickoff_at', '>=', $now)
+            ->orderBy('kickoff_at')
+            ->first();
+
+        $previous = Fixture::query()
+            ->where('season', Fixture::currentSeason())
+            ->where('kickoff_at', '<', $now)
+            ->orderByDesc('kickoff_at')
+            ->first();
+
+        // Next game is close enough, or the season hasn't started yet
+        if ($next && (! $previous || $next->kickoff_at <= $now->copy()->addDays(2))) {
+            return (int) $next->matchday;
+        }
+
+        // Otherwise stay on the last played matchday
+        return (int) ($previous?->matchday ?? 1);
     }
 };
 ?>

@@ -6,11 +6,11 @@ use App\Models\Prediction;
 
 class MatchdayRankingService
 {
-    public function calculate(int $matchday): array
+    public function calculate(int $matchday, int $season): array
     {
         $results = Prediction::query()
-            ->whereHas('fixture', function ($query) use ($matchday) {
-                $query->where('matchday', $matchday);
+            ->whereHas('fixture', function ($query) use ($matchday, $season) {
+                $query->where('matchday', $matchday)->where('season', $season);
             })
             ->select('user_id')
             ->selectRaw('SUM(points) as points')

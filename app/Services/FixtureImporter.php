@@ -122,7 +122,7 @@ class FixtureImporter
             ->exists();
     }
 
-    private function importCurrentSeason(): int
+    public function importCurrentSeason(): int
     {
         $data = $this->footballData->matches();
 
@@ -197,7 +197,7 @@ class FixtureImporter
             * We will check whether it is complete only after ALL
             * fixtures from the API response have been processed.
             */
-            $updatedMatchdays[] = (int) $fixture->matchday;
+            $updatedMatchdays[(int) $fixture->matchday] = $season;
 
             /*
             * Recalculate prediction points whenever a score is available.
@@ -228,8 +228,8 @@ class FixtureImporter
         * Only check each matchday once, even if the API returned
         * multiple fixtures belonging to the same matchday.
         */
-        foreach (array_unique($updatedMatchdays) as $matchday) {
-            $this->payouts->calculateIfComplete($matchday);
+        foreach ($updatedMatchdays as $matchday => $season) {
+            $this->payouts->calculateIfComplete($matchday, $season);
         }
 
         return $imported;

@@ -21,7 +21,7 @@
                 <div class="w-full px-4 sm:px-6">
 
                     {{-- Desktop navigation --}}
-                    <div class="hidden xl:grid xl:grid-cols-[auto_1fr_auto] xl:items-center xl:py-4">
+                    <div class="hidden min-[1400px]:grid min-[1400px]:grid-cols-[auto_1fr_auto] min-[1400px]:items-center min-[1400px]:py-4">
 
                         {{-- Logo / Website name --}}
                         <a
@@ -91,6 +91,7 @@
                                 Ligatabelle
                             </a>
 
+                            @can('see-table-prediction')
                             <a
                                 href="{{ route('table-prediction') }}"
                                 class="rounded-lg px-5 py-3 text-base font-medium transition
@@ -100,7 +101,9 @@
                             >
                                 Sondertipp
                             </a>
+                            @endcan
 
+                            @can('see-payout-table')
                             <a
                                 href="{{ route('payout-table') }}"
                                 class="rounded-lg px-5 py-3 text-base font-medium transition
@@ -110,6 +113,19 @@
                             >
                                 Zahlungstabelle
                             </a>
+                            @endcan
+
+                            @can('admin')
+                                <a
+                                    href="{{ route('admin') }}"
+                                    class="rounded-lg px-5 py-3 text-base font-medium transition
+                                        {{ request()->routeIs('admin')
+                                            ? 'bg-bundesliga/10 text-bundesliga'
+                                            : 'text-gray-700 hover:bg-bundesliga/10 hover:text-bundesliga' }}"
+                                >
+                                    Admin
+                                </a>
+                            @endcan
 
                         </div>
 
@@ -119,13 +135,13 @@
 
                             <span class="flex items-center gap-2 text-base font-medium text-gray-700">
 
-                                @if (auth()->user()->is_admin && \App\Models\User::where('approved', false)->exists())
+                                @if (auth()->user()->is_admin && (\App\Models\User::where('approved', false)->exists() || \App\Models\ProxyPermission::where('status', 'pending')->exists()))
 
                                     <span
                                         class="inline-flex h-5 w-5 items-center justify-center
                                             rounded-full bg-red-600 text-xs font-extrabold text-white"
-                                        title="Nicht freigegebene Benutzer vorhanden"
-                                        aria-label="Nicht freigegebene Benutzer vorhanden"
+                                        title="Offene Anfragen vorhanden"
+                                        aria-label="Offene Anfragen vorhanden"
                                     >
                                         !
                                     </span>
@@ -164,7 +180,7 @@
 
 
                     {{-- Mobile top bar --}}
-                    <div class="flex items-center justify-between py-3 xl:hidden">
+                    <div class="flex items-center justify-between py-3 min-[1400px]:hidden">
 
                         {{-- Mobile logo / website name --}}
                         <a
@@ -196,13 +212,13 @@
 
                             <span class="flex max-w-32 items-center gap-1.5 truncate text-sm font-medium text-gray-700">
 
-                                @if (auth()->user()->is_admin && \App\Models\User::where('approved', false)->exists())
+                                @if (auth()->user()->is_admin && (\App\Models\User::where('approved', false)->exists() || \App\Models\ProxyPermission::where('status', 'pending')->exists()))
 
                                     <span
                                         class="inline-flex h-4 w-4 shrink-0 items-center justify-center
                                             rounded-full bg-red-600 text-[10px] font-extrabold text-white"
-                                        title="Nicht freigegebene Benutzer vorhanden"
-                                        aria-label="Nicht freigegebene Benutzer vorhanden"
+                                        title="Offene Anfragen vorhanden"
+                                        aria-label="Offene Anfragen vorhanden"
                                     >
                                         !
                                     </span>
@@ -250,7 +266,7 @@
                     {{-- Mobile navigation --}}
                     <div
                         id="mobile-menu"
-                        class="hidden border-t border-gray-200 pb-4 pt-3 xl:hidden"
+                        class="hidden border-t border-gray-200 pb-4 pt-3 min-[1400px]:hidden"
                     >
 
                         <div class="space-y-1">
@@ -295,6 +311,7 @@
                                 Ligatabelle
                             </a>
 
+                            @can('see-table-prediction')
                             <a
                                 href="{{ route('table-prediction') }}"
                                 class="block rounded-lg px-4 py-3 text-sm font-medium transition
@@ -304,6 +321,31 @@
                             >
                                 Sondertipp
                             </a>
+                            @endcan
+
+                            @can('see-payout-table')
+                                <a
+                                    href="{{ route('payout-table') }}"
+                                    class="block rounded-lg px-4 py-3 text-sm font-medium transition
+                                        {{ request()->routeIs('payout-table')
+                                            ? 'bg-bundesliga/10 text-bundesliga'
+                                            : 'text-gray-700 hover:bg-bundesliga/10 hover:text-bundesliga' }}"
+                                >
+                                    Zahlungstabelle
+                                </a>
+                            @endcan
+
+                            @can('admin')
+                                <a
+                                    href="{{ route('admin') }}"
+                                    class="block rounded-lg px-4 py-3 text-sm font-medium transition
+                                        {{ request()->routeIs('admin')
+                                            ? 'bg-bundesliga/10 text-bundesliga'
+                                            : 'text-gray-700 hover:bg-bundesliga/10 hover:text-bundesliga' }}"
+                                >
+                                    Admin
+                                </a>
+                            @endcan
 
                             <a
                                 href="{{ route('privacy') }}"

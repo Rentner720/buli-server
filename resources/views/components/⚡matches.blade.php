@@ -5,17 +5,22 @@ use App\Models\Prediction;
 use App\Models\UserSeason;
 use App\Services\LeagueTableService;
 use Illuminate\Support\Facades\Cache;
+use App\Livewire\Concerns\ActsForUser;
 use Livewire\Component;
 use App\Services\FixtureImporter;
 
 new class extends Component
 {
+    use ActsForUser;
+
     public int $matchday = 1;
 
     public array $predictions = [];
 
     public function mount(): void
     {
+        $this->sanitizeActingFor();
+
         $this->matchday = $this->determineMatchday();
 
         $this->loadPredictions();
@@ -54,6 +59,7 @@ new class extends Component
     private function determineMatchday(): int
     {
         $nextMatchday = Fixture::query()
+            ->where('season', Fixture::currentSeason())
             ->where('kickoff_at', '>=', now())
             ->orderBy('kickoff_at')
             ->value('matchday');
@@ -64,6 +70,7 @@ new class extends Component
 
         return (int) (
             Fixture::query()
+            ->where('season', Fixture::currentSeason())
                 ->orderByDesc('matchday')
                 ->value('matchday')
             ?? 1
@@ -75,7 +82,7 @@ new class extends Component
         $this->predictions = [];
 
         $this->predictions = Prediction::query()
-            ->where('user_id', auth()->id())
+            ->where('user_id', $this->targetId())
             ->whereHas('fixture', function ($query) {
                 $query->where('matchday', $this->matchday);
             })
@@ -86,6 +93,11 @@ new class extends Component
                 'away' => $prediction->away_score,
             ])
             ->toArray();
+    }
+
+    protected function actingForChanged(): void
+    {
+        $this->loadPredictions();
     }
 
     public function updatedMatchday(): void
@@ -118,20 +130,11 @@ new class extends Component
         }
 
         UserSeason::firstOrCreate([
-            'user_id' => auth()->id(),
+            'user_id' => $this->targetId(),
             'season' => $fixture->season,
         ]);
 
-        Prediction::updateOrCreate(
-            [
-                'user_id' => auth()->id(),
-                'fixture_id' => $fixtureId,
-            ],
-            [
-                'home_score' => (int) $homeScore,
-                'away_score' => (int) $awayScore,
-            ],
-        );
+        $this->storePrediction($fixture, (int) $homeScore, (int) $awayScore);
     }
 
     public function saveAllPredictions(): void
@@ -160,20 +163,11 @@ new class extends Component
             }
 
             UserSeason::firstOrCreate([
-                'user_id' => auth()->id(),
+                'user_id' => $this->targetId(),
                 'season' => $fixture->season,
             ]);
 
-            Prediction::updateOrCreate(
-                [
-                    'user_id' => auth()->id(),
-                    'fixture_id' => $fixture->id,
-                ],
-                [
-                    'home_score' => (int) $homeScore,
-                    'away_score' => (int) $awayScore,
-                ],
-            );
+            $this->storePrediction($fixture, (int) $homeScore, (int) $awayScore);
         }
 
         $this->dispatch('predictions-saved');
@@ -199,12 +193,14 @@ new class extends Component
 
     public function getMaxMatchdayProperty(): int
     {
-        return (int) (Fixture::query()->max('matchday') ?? 1);
+        return (int) (Fixture::query()
+            ->where('season', Fixture::currentSeason())->max('matchday') ?? 1);
     }
 
     public function getFixturesProperty()
     {
         return Fixture::query()
+            ->where('season', Fixture::currentSeason())
             ->with(['homeTeam', 'awayTeam'])
             ->where('matchday', $this->matchday)
             ->orderBy('kickoff_at')
@@ -257,6 +253,7 @@ new class extends Component
     public function getAvailableMatchdaysProperty()
     {
         return Fixture::query()
+            ->where('season', Fixture::currentSeason())
             ->whereNotNull('matchday')
             ->orderBy('matchday')
             ->pluck('matchday')
@@ -321,6 +318,9 @@ new class extends Component
 
                     {{-- LEFT: Matches --}}
                     <div class="min-w-0">
+
+                        @include('partials.acting-for')
+                        @include('partials.proxy-manage')
 
                         {{-- Matchday navigation --}}
                         <div class="mb-8 rounded-xl border border-gray-200 bg-gray-50 p-3 shadow-sm sm:p-4">
@@ -574,19 +574,20 @@ new class extends Component
 
 
                                                     {{-- Home form --}}
-                                                    <div class="mt-2 flex justify-end gap-1 max-sm:mt-1">
+                                                    <div class="mt-2 flex items-center justify-end gap-1 max-sm:mt-1">
 
                                                         @foreach (range(0, 4) as $index)
 
                                                             @php
                                                                 $result = $homeForm->get($index);
+                                                                $isLatest = $result !== null && $index === 4;
                                                             @endphp
 
                                                             <span
-                                                                class="flex h-6 w-6 shrink-0 items-center
-                                                                    justify-center rounded-full
-                                                                    text-[10px] font-bold
-                                                                    max-sm:h-4 max-sm:w-4 max-sm:text-[8px]
+                                                                class="flex shrink-0 items-center justify-center rounded-full font-bold
+                                                                    {{ $isLatest
+                                                                        ? 'h-7 w-7 text-[11px] max-sm:h-5 max-sm:w-5 max-sm:text-[9px]'
+                                                                        : 'h-5 w-5 text-[9px] max-sm:h-4 max-sm:w-4 max-sm:text-[7px]' }}
                                                                     {{ match ($result) {
                                                                         'W' => 'bg-green-500 text-white',
                                                                         'L' => 'bg-bundesliga text-white',
@@ -683,19 +684,20 @@ new class extends Component
 
 
                                                     {{-- Away form --}}
-                                                    <div class="mt-2 flex justify-start gap-1 max-sm:mt-1">
+                                                    <div class="mt-2 flex items-center justify-end gap-1 max-sm:mt-1">
 
                                                         @foreach (range(0, 4) as $index)
 
                                                             @php
                                                                 $result = $awayForm->get($index);
+                                                                $isLatest = $result !== null && $index === 4;
                                                             @endphp
 
                                                             <span
-                                                                class="flex h-6 w-6 shrink-0 items-center
-                                                                    justify-center rounded-full
-                                                                    text-[10px] font-bold
-                                                                    max-sm:h-4 max-sm:w-4 max-sm:text-[8px]
+                                                                class="flex shrink-0 items-center justify-center rounded-full font-bold
+                                                                    {{ $isLatest
+                                                                        ? 'h-7 w-7 text-[11px] max-sm:h-5 max-sm:w-5 max-sm:text-[9px]'
+                                                                        : 'h-5 w-5 text-[9px] max-sm:h-4 max-sm:w-4 max-sm:text-[7px]' }}
                                                                     {{ match ($result) {
                                                                         'W' => 'bg-green-500 text-white',
                                                                         'L' => 'bg-bundesliga text-white',
@@ -750,7 +752,7 @@ new class extends Component
                                                                 tracking-widest text-bundesliga
                                                                 max-sm:text-[10px]"
                                                         >
-                                                            Dein Tipp
+                                                            {{ $this->actingForName ? 'Tipp für '.$this->actingForName : 'Dein Tipp' }}
                                                         </span>
 
                                                     </div>
@@ -870,7 +872,7 @@ new class extends Component
                                                                     tracking-widest text-gray-600
                                                                     max-sm:text-[10px]"
                                                             >
-                                                                Dein Tipp
+                                                                {{ $this->actingForName ? 'Tipp für '.$this->actingForName : 'Dein Tipp' }}
                                                             </span>
 
                                                         </div>
@@ -992,6 +994,29 @@ new class extends Component
                                 >
                                     ↑ Nach oben
                                 </button>
+
+                            </div>
+
+                            {{-- Print --}}
+                            <div class="flex flex-col justify-center gap-2 border-t border-gray-200 pt-4 pb-4 sm:flex-row">
+
+                                @foreach ([
+                                    'Spieltag drucken' => route('matches.print', $matchday),
+                                    'Alle Spieltage drucken' => route('matches.print'),
+                                ] as $label => $url)
+
+                                    <a
+                                        wire:key="print-{{ $loop->index }}"
+                                        href="{{ $url }}"
+                                        target="_blank"
+                                        class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-center
+                                            text-sm font-semibold text-gray-600 shadow-sm transition
+                                            hover:border-bundesliga hover:bg-bundesliga/5 hover:text-bundesliga"
+                                    >
+                                        🖨 {{ $label }}
+                                    </a>
+
+                                @endforeach
 
                             </div>
 

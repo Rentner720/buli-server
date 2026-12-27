@@ -286,6 +286,20 @@ class SpecialPredictionPayoutService
         return $payouts;
     }
 
+    /**
+     * Replace an existing settlement after an admin change.
+     */
+    public function recalculate(int $season): void
+    {
+        DB::transaction(function () use ($season) {
+            UserSettlement::query()
+                ->where('season', $season)
+                ->update(['special_prediction' => null]);
+
+            $this->calculateIfComplete($season);
+        });
+    }
+
     private function isAlreadyProcessed(int $season): bool
     {
         return UserSettlement::query()
